@@ -131,7 +131,7 @@ describe("Workers Builds の通知", () => {
   }
 
   describe("ビルド成功", () => {
-    it("本番ブランチではダッシュボードを開く View Build ボタンを付けて本番デプロイを通知する", async () => {
+    it("本番ブランチではダッシュボードのログを開く通常の View Logs ボタンを付けて本番デプロイを通知する", async () => {
       mockFetch((url) => {
         if (url.includes("hooks.slack.com")) {
           return new Response("ok");
@@ -174,7 +174,8 @@ describe("Workers Builds の通知", () => {
       expect(block.text?.text).toContain("test-worker");
 
       const button = getButton(block);
-      expect(button.text.text).toBe("View Build");
+      expect(button.text.text).toBe("View Logs");
+      expect(button.style).toBeUndefined();
       expect(button.url).toBe(
         "https://dash.cloudflare.com/test-account-id/workers/services/view/test-worker/production/builds/build-123",
       );
@@ -183,7 +184,7 @@ describe("Workers Builds の通知", () => {
       expect(cloudflareApiCall).toBeUndefined();
     });
 
-    it("本番以外のブランチではダッシュボードを開く View Build ボタンを付けてプレビューデプロイを通知する", async () => {
+    it("本番以外のブランチではダッシュボードのログを開く通常の View Logs ボタンを付けてプレビューデプロイを通知する", async () => {
       mockFetch((url) => {
         if (url.includes("hooks.slack.com")) {
           return new Response("ok");
@@ -225,7 +226,8 @@ describe("Workers Builds の通知", () => {
       expect(block.text?.text).toContain("Preview Deploy");
 
       const button = getButton(block);
-      expect(button.text.text).toBe("View Build");
+      expect(button.text.text).toBe("View Logs");
+      expect(button.style).toBeUndefined();
       expect(button.url).toBe(
         "https://dash.cloudflare.com/test-account-id/workers/services/view/test-worker/production/builds/build-123",
       );
@@ -339,7 +341,7 @@ describe("Workers Builds の通知", () => {
       expect(errorBlock?.text?.text).toContain("First error");
     });
 
-    it("ダッシュボードの URL を開く View Logs ボタンを付ける", async () => {
+    it("ダッシュボードのログを開く赤色の View Logs ボタンを付ける", async () => {
       mockFetch((url) => {
         if (url.includes("/logs")) {
           return new Response(
@@ -379,8 +381,10 @@ describe("Workers Builds の通知", () => {
       expect(block.accessory).toBeDefined();
       const button = getButton(block);
       expect(button.text.text).toBe("View Logs");
-      expect(button.url).toContain("dash.cloudflare.com");
-      expect(button.url).toContain("account-xyz");
+      expect(button.style).toBe("danger");
+      expect(button.url).toBe(
+        "https://dash.cloudflare.com/account-xyz/workers/services/view/test-worker/production/builds/build-uuid-123",
+      );
     });
   });
 
@@ -409,7 +413,15 @@ describe("Workers Builds の通知", () => {
       await worker.queue(batch, env);
 
       expect(slackPayloads).toHaveLength(1);
-      expect(getSectionBlock(getSlackPayload(0), 0).text?.text).toContain("Build Cancelled");
+      const block = getSectionBlock(getSlackPayload(0), 0);
+      expect(block.text?.text).toContain("Build Cancelled");
+
+      const button = getButton(block);
+      expect(button.text.text).toBe("View Logs");
+      expect(button.style).toBeUndefined();
+      expect(button.url).toBe(
+        "https://dash.cloudflare.com/test-account-id/workers/services/view/test-worker/production/builds/build-cancelled-123",
+      );
     });
 
     it("キャンセルされたビルドではログを取得しない", async () => {

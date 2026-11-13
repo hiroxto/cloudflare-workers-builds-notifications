@@ -75,7 +75,7 @@ function buildSuccessMessage(event: CloudflareEvent, isProduction: boolean): Sla
   const title = isProduction ? "Production Deploy" : "Preview Deploy";
 
   const blocks: KnownBlock[] = [
-    buildSectionBlock(`✅  *${title}*\n*${workerName}*`, dashUrl ? "View Build" : undefined, dashUrl),
+    buildSectionBlock(`✅  *${title}*\n*${workerName}*`, dashUrl ? "View Logs" : undefined, dashUrl),
   ];
 
   const contextElements = buildContextElements(event);
@@ -113,7 +113,7 @@ function buildCancelledMessage(event: CloudflareEvent): SlackPayload {
   const dashUrl = getDashboardUrl(event);
 
   const blocks: KnownBlock[] = [
-    buildSectionBlock(`⚠️  *Build Cancelled*\n*${workerName}*`, dashUrl ? "View Build" : undefined, dashUrl),
+    buildSectionBlock(`⚠️  *Build Cancelled*\n*${workerName}*`, dashUrl ? "View Logs" : undefined, dashUrl),
   ];
 
   const contextElements = buildContextElements(event);
