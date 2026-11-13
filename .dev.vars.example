@@ -1,0 +1,10 @@
+# 通知先のWebhook URL
+# SlackはIncoming Webhooksで発行する: https://api.slack.com/apps
+SLACK_WEBHOOK_URL=
+
+# Cloudflare APIトークン
+# カスタムトークンを作成する: https://dash.cloudflare.com/profile/api-tokens
+# 必要な権限:
+#   - Workers Builds Configuration: Read
+#   - Workers Scripts: Read
+CLOUDFLARE_API_TOKEN=

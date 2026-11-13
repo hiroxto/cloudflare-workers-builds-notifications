@@ -1,0 +1,86 @@
+# cloudflare-workers-builds-notifications
+
+Cloudflare Workers Builds のビルド結果を Webhook に通知する Cloudflare Workers。
+
+Workers Builds のイベントを Queue のイベントサブスクリプションで受け取り、Slack の Block Kit 形式で Webhook に送信する。
+[cloudflare/templates の workers-builds-notifications-template](https://github.com/cloudflare/templates/tree/main/workers-builds-notifications-template) をもとに作成した。
+
+| イベント | 通知内容 |
+| --- | --- |
+| ビルド成功（本番ブランチ） | Worker の URL |
+| ビルド成功（その他のブランチ） | プレビュー URL |
+| ビルド失敗 | ビルドログから抜き出したエラーメッセージ |
+| ビルドのキャンセル | キャンセルされたこと |
+
+ビルドの開始と待機のイベントは、通知を送らずに Queue のメッセージを処理済み（ack）にする。
+本番ブランチとして扱うのは `main`、`master`、`production`、`prod` の4つ。
+
+## 開発環境のセットアップ
+
+Node.js と npm のバージョンは mise で管理する。
+Node.js は `.node-version`、npm は `package.json` の `packageManager` に記載したバージョンを使う。
+
+```sh
+mise install
+cp .dev.vars.example .dev.vars
+npm ci
+npm run dev
+```
+
+## Cloudflare の設定
+
+Queue を作成してから Worker をデプロイする。Queue がないとデプロイに失敗する。
+
+1. Queue を作成する。Queue 名は `wrangler.jsonc` の `queues.consumers[].queue` と同じにする。
+
+   ```sh
+   npx wrangler queues create builds-event-subscriptions
+   ```
+
+2. Worker をデプロイする。
+
+   ```sh
+   npm run deploy
+   ```
+
+3. 通知先の Webhook URL を用意する。
+   - Slack: Slack アプリの Incoming Webhooks で発行した URL を使う。
+   - Discord: チャンネルの Webhook URL の末尾に `/slack` を付ける。Discord は Slack 形式のペイロードを受け付ける。
+4. Cloudflare の API トークンを作成する。カスタムトークンに次の権限を付ける。
+   - Workers Builds Configuration: Read
+   - Workers Scripts: Read
+5. シークレットを設定する。
+
+   ```sh
+   npx wrangler secret put SLACK_WEBHOOK_URL
+   npx wrangler secret put CLOUDFLARE_API_TOKEN
+   ```
+
+6. Queue に Workers Builds のイベントを登録する。`--worker-name` にはビルドを通知したい Worker の名前を指定し、通知したい Worker ごとに登録する。
+
+   ```sh
+   npx wrangler queues subscription create builds-event-subscriptions \
+     --source workersBuilds.worker \
+     --events build.succeeded,build.failed,build.canceled \
+     --worker-name <通知したい Worker の名前>
+   ```
+
+## 環境変数
+
+| 変数名 | 内容 |
+| --- | --- |
+| `SLACK_WEBHOOK_URL` | 通知先の Webhook URL |
+| `CLOUDFLARE_API_TOKEN` | プレビュー URL とビルドログの取得に使う API トークン |
+
+## コマンド
+
+| コマンド | 用途 |
+| --- | --- |
+| `npm run dev` | ローカルで Worker を起動する |
+| `npm run deploy` | Worker をデプロイする |
+| `npm run tail` | デプロイした Worker のログを表示する |
+| `npm run test` | テストを実行する |
+| `npm run check` | Biome で lint と整形を検査する |
+| `npm run check:fix` | Biome の指摘を自動で修正する |
+| `npm run tsc` | TypeScript の型検査を行う |
+| `npm run cf-typegen` | `worker-configuration.d.ts` を生成する |

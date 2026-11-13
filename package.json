@@ -1,0 +1,31 @@
+{
+  "name": "cloudflare-workers-builds-notifications",
+  "description": "Cloudflare Workers Builds のビルド結果を Webhook に通知する Cloudflare Workers",
+  "private": true,
+  "type": "module",
+  "packageManager": "npm@12.2.2",
+  "scripts": {
+    "cf-typegen": "wrangler types",
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev",
+    "tail": "wrangler tail",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "biome lint --error-on-warnings",
+    "lint:fix": "biome lint --write --error-on-warnings",
+    "format": "biome format --error-on-warnings",
+    "format:fix": "biome format --write --error-on-warnings",
+    "check": "biome check --error-on-warnings",
+    "check:fix": "biome check --write --error-on-warnings",
+    "tsc": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.6",
+    "@cloudflare/vitest-plugin": "^1.6.0",
+    "@cloudflare/workers-types": "^5.20261109.1",
+    "@slack/types": "^3.3.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.0",
+    "wrangler": "^4.158.0"
+  }
+}

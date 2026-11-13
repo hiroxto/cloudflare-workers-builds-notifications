@@ -1,0 +1,25 @@
+/**
+ * For more details on how to configure Wrangler, refer to:
+ * https://developers.cloudflare.com/workers/wrangler/configuration/
+ */
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "cloudflare-workers-builds-notifications",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-04",
+  "upload_source_maps": true,
+  "observability": {
+    "enabled": true
+  },
+  // Queue名を変えるときは、Cloudflare上のQueueの名前とvitest.config.mtsのqueueConsumersのキーも合わせる
+  "queues": {
+    "consumers": [
+      {
+        "queue": "builds-event-subscriptions",
+        "max_batch_size": 10,
+        "max_batch_timeout": 30,
+        "max_retries": 3
+      }
+    ]
+  }
+}
