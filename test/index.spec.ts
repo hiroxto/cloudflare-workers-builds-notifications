@@ -455,6 +455,48 @@ describe("Workers Builds の通知", () => {
   });
 
   describe("ビルドのキャンセル", () => {
+    it("build.canceled のイベントでは、ビルドログを取得せずにキャンセルを通知する", async () => {
+      mockFetch((url) => {
+        if (url.includes("hooks.slack.com")) {
+          return new Response("ok");
+        }
+        return new Response("Not found", { status: 404 });
+      });
+
+      // イベントの内容はイベントスキーマのドキュメントにあるbuild.canceledの例に合わせる
+      const event = createMockEvent({
+        type: "cf.workersBuilds.worker.build.canceled",
+        payload: {
+          buildUuid: "build-canceled-123",
+          status: "canceled",
+          buildOutcome: "canceled",
+          createdAt: "2025-05-01T02:48:57.132Z",
+          initializingAt: "2025-05-01T02:48:58.132Z",
+          runningAt: "2025-05-01T02:48:59.132Z",
+          stoppedAt: "2025-05-01T02:49:30.132Z",
+        },
+      });
+
+      const messages = [createQueueMessage(event)];
+      const batch = createMessageBatch("builds-event-subscriptions", messages);
+
+      await worker.queue(batch, env);
+
+      expect(slackPayloads).toHaveLength(1);
+      const block = getSectionBlock(getSlackPayload(0), 0);
+      expect(block.text?.text).toContain("Build Cancelled");
+
+      const button = getButton(block);
+      expect(button.text.text).toBe("View Logs");
+      expect(button.style).toBeUndefined();
+      expect(button.url).toBe(
+        "https://dash.cloudflare.com/test-account-id/workers/services/view/test-worker/production/builds/build-canceled-123",
+      );
+
+      const logsCall = fetchCalls.find((call) => call.url.includes("/logs"));
+      expect(logsCall).toBeUndefined();
+    });
+
     it("buildOutcome が cancelled のときはキャンセルを通知する", async () => {
       mockFetch((url) => {
         if (url.includes("hooks.slack.com")) {
