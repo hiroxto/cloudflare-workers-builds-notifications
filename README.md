@@ -7,6 +7,7 @@ Workers Builds のイベントを Queue のイベントサブスクリプショ�
 
 | イベント | 通知内容 |
 | --- | --- |
+| ビルドの開始 | ビルドを開始したこと |
 | ビルド成功（本番ブランチ） | 本番環境にデプロイしたこと |
 | ビルド成功（その他のブランチ） | プレビュー環境にデプロイしたこと |
 | ビルド失敗 | ビルドログから抜き出したエラーメッセージ |
@@ -14,7 +15,7 @@ Workers Builds のイベントを Queue のイベントサブスクリプショ�
 
 どの通知にも、Cloudflare のダッシュボードでビルドログを開く「View Logs」ボタンを付ける。ビルド失敗の通知では、このボタンを赤色にする。Worker やプレビューの URL は通知に含めない。
 
-ビルドの開始と待機のイベントは、通知を送らずに Queue のメッセージを処理済み（ack）にする。
+ビルドの待機のイベントは、通知を送らずに Queue のメッセージを処理済み（ack）にする。
 本番ブランチとして扱うのは `main`、`master`、`production`、`prod` の4つ。
 
 ## 開発環境のセットアップ
@@ -62,7 +63,7 @@ Queue を作成してから Worker をデプロイする。Queue がないとデ
    ```sh
    npx wrangler queues subscription create builds-event-subscriptions \
      --source workersBuilds.worker \
-     --events build.succeeded,build.failed,build.canceled \
+     --events build.started,build.succeeded,build.failed,build.canceled \
      --worker-name <通知したい Worker の名前>
    ```
 
