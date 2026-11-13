@@ -7,10 +7,12 @@ Workers Builds のイベントを Queue のイベントサブスクリプショ�
 
 | イベント | 通知内容 |
 | --- | --- |
-| ビルド成功（本番ブランチ） | Worker の URL |
-| ビルド成功（その他のブランチ） | プレビュー URL |
+| ビルド成功（本番ブランチ） | 本番環境にデプロイしたこと |
+| ビルド成功（その他のブランチ） | プレビュー環境にデプロイしたこと |
 | ビルド失敗 | ビルドログから抜き出したエラーメッセージ |
 | ビルドのキャンセル | キャンセルされたこと |
+
+どの通知にも、Cloudflare のダッシュボードでビルドログを開く「View Logs」ボタンを付ける。ビルド失敗の通知では、このボタンを赤色にする。Worker やプレビューの URL は通知に含めない。
 
 ビルドの開始と待機のイベントは、通知を送らずに Queue のメッセージを処理済み（ack）にする。
 本番ブランチとして扱うのは `main`、`master`、`production`、`prod` の4つ。
@@ -48,7 +50,6 @@ Queue を作成してから Worker をデプロイする。Queue がないとデ
    - Discord: チャンネルの Webhook URL の末尾に `/slack` を付ける。Discord は Slack 形式のペイロードを受け付ける。
 4. Cloudflare の API トークンを作成する。カスタムトークンに次の権限を付ける。
    - Workers Builds Configuration: Read
-   - Workers Scripts: Read
 5. シークレットを設定する。
 
    ```sh
@@ -70,7 +71,7 @@ Queue を作成してから Worker をデプロイする。Queue がないとデ
 | 変数名 | 内容 |
 | --- | --- |
 | `SLACK_WEBHOOK_URL` | 通知先の Webhook URL |
-| `CLOUDFLARE_API_TOKEN` | プレビュー URL とビルドログの取得に使う API トークン |
+| `CLOUDFLARE_API_TOKEN` | ビルドログの取得に使う API トークン |
 
 ## コマンド
 

@@ -48,18 +48,6 @@ export interface BuildStatus {
   isCancelled: boolean;
 }
 
-export interface BuildDetailsResponse {
-  result?: {
-    preview_url?: string;
-  };
-}
-
-export interface SubdomainResponse {
-  result?: {
-    subdomain?: string;
-  };
-}
-
 export interface LogsResponse {
   result?: {
     lines?: [number, string][];
