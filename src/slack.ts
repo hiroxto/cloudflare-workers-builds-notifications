@@ -68,6 +68,22 @@ function buildContextElements(event: CloudflareEvent): MrkdwnElement[] {
   return elements;
 }
 
+function buildStartedMessage(event: CloudflareEvent): SlackPayload {
+  const workerName = event.source?.workerName || "Worker";
+  const dashUrl = getDashboardUrl(event);
+
+  const blocks: KnownBlock[] = [
+    buildSectionBlock(`🔨  *Build Started*\n*${workerName}*`, dashUrl ? "View Logs" : undefined, dashUrl),
+  ];
+
+  const contextElements = buildContextElements(event);
+  if (contextElements.length > 0) {
+    blocks.push(buildContextBlock(contextElements));
+  }
+
+  return { blocks };
+}
+
 function buildSuccessMessage(event: CloudflareEvent, isProduction: boolean): SlackPayload {
   const workerName = event.source?.workerName || "Worker";
   const dashUrl = getDashboardUrl(event);
@@ -139,6 +155,10 @@ export function buildSlackPayload(event: CloudflareEvent, logs: string[]): Slack
   const status = getBuildStatus(event);
   const meta = event.payload?.buildTriggerMetadata;
   const isProduction = isProductionBranch(meta?.branch);
+
+  if (status.isStarted) {
+    return buildStartedMessage(event);
+  }
 
   if (status.isSucceeded) {
     return buildSuccessMessage(event, isProduction);

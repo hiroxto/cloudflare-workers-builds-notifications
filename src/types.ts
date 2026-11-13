@@ -43,6 +43,7 @@ export interface BuildTriggerMetadata {
 }
 
 export interface BuildStatus {
+  isStarted: boolean;
   isSucceeded: boolean;
   isFailed: boolean;
   isCancelled: boolean;

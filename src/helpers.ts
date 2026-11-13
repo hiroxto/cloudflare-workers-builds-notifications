@@ -9,8 +9,9 @@ export function getBuildStatus(event: CloudflareEvent): BuildStatus {
     event.type?.includes("cancelled");
   const isFailed = event.type?.includes("failed") && !isCancelled;
   const isSucceeded = event.type?.includes("succeeded");
+  const isStarted = event.type?.includes("started");
 
-  return { isSucceeded, isFailed, isCancelled };
+  return { isStarted, isSucceeded, isFailed, isCancelled };
 }
 
 export function isProductionBranch(branch: string | undefined): boolean {
