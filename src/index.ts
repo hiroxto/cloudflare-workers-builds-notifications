@@ -23,7 +23,7 @@ export default {
           continue;
         }
 
-        if (event.type.includes("started") || event.type.includes("queued")) {
+        if (event.type.includes("queued")) {
           message.ack();
           continue;
         }

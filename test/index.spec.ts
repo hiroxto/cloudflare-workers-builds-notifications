@@ -130,6 +130,72 @@ describe("Workers Builds の通知", () => {
     );
   }
 
+  describe("ビルドの開始", () => {
+    it("ビルドログを取得せずに、ダッシュボードのログを開く通常の View Logs ボタンを付けてビルドの開始を通知する", async () => {
+      mockFetch((url) => {
+        if (url.includes("hooks.slack.com")) {
+          return new Response("ok");
+        }
+        return new Response("Not found", { status: 404 });
+      });
+
+      // イベントの内容はイベントスキーマのドキュメントにあるbuild.startedの例に合わせる
+      const event = createMockEvent({
+        type: "cf.workersBuilds.worker.build.started",
+        payload: {
+          buildUuid: "build-started-123",
+          status: "running",
+          buildOutcome: null,
+          createdAt: "2025-05-01T02:48:57.132Z",
+          initializingAt: "2025-05-01T02:48:58.132Z",
+          runningAt: "2025-05-01T02:48:59.132Z",
+          buildTriggerMetadata: {
+            buildTriggerSource: "push_event",
+            branch: "feature/new-feature",
+            commitHash: "def456abc789",
+            commitMessage: "Add new feature",
+            author: "dev@example.com",
+            buildCommand: "npm run build",
+            deployCommand: "npm run deploy",
+            rootDirectory: "/",
+            repoName: "my-worker",
+            providerAccountName: "cloudflare",
+            providerType: "github",
+          },
+        },
+      });
+
+      const messages = [createQueueMessage(event)];
+      const batch = createMessageBatch("builds-event-subscriptions", messages);
+
+      await worker.queue(batch, env);
+
+      expect(slackPayloads).toHaveLength(1);
+      const payload = getSlackPayload(0);
+      const block = getSectionBlock(payload, 0);
+      expect(block.text?.text).toContain("Build Started");
+      expect(block.text?.text).toContain("test-worker");
+
+      const button = getButton(block);
+      expect(button.text.text).toBe("View Logs");
+      expect(button.style).toBeUndefined();
+      expect(button.url).toBe(
+        "https://dash.cloudflare.com/test-account-id/workers/services/view/test-worker/production/builds/build-started-123",
+      );
+
+      const contextBlock = payload.blocks[1];
+      assert(contextBlock?.type === "context", "Block at index 1 is not a context block");
+      expect(contextBlock.elements).toEqual([
+        { type: "mrkdwn", text: "*Branch:* `feature/new-feature`" },
+        { type: "mrkdwn", text: "*Commit:* <https://github.com/cloudflare/my-worker/commit/def456abc789|def456a>" },
+        { type: "mrkdwn", text: "*Author:* dev" },
+      ]);
+
+      const cloudflareApiCall = fetchCalls.find((call) => call.url.includes("api.cloudflare.com"));
+      expect(cloudflareApiCall).toBeUndefined();
+    });
+  });
+
   describe("ビルド成功", () => {
     it("本番ブランチではダッシュボードのログを開く通常の View Logs ボタンを付けて本番デプロイを通知する", async () => {
       mockFetch((url) => {
@@ -389,6 +455,48 @@ describe("Workers Builds の通知", () => {
   });
 
   describe("ビルドのキャンセル", () => {
+    it("build.canceled のイベントでは、ビルドログを取得せずにキャンセルを通知する", async () => {
+      mockFetch((url) => {
+        if (url.includes("hooks.slack.com")) {
+          return new Response("ok");
+        }
+        return new Response("Not found", { status: 404 });
+      });
+
+      // イベントの内容はイベントスキーマのドキュメントにあるbuild.canceledの例に合わせる
+      const event = createMockEvent({
+        type: "cf.workersBuilds.worker.build.canceled",
+        payload: {
+          buildUuid: "build-canceled-123",
+          status: "canceled",
+          buildOutcome: "canceled",
+          createdAt: "2025-05-01T02:48:57.132Z",
+          initializingAt: "2025-05-01T02:48:58.132Z",
+          runningAt: "2025-05-01T02:48:59.132Z",
+          stoppedAt: "2025-05-01T02:49:30.132Z",
+        },
+      });
+
+      const messages = [createQueueMessage(event)];
+      const batch = createMessageBatch("builds-event-subscriptions", messages);
+
+      await worker.queue(batch, env);
+
+      expect(slackPayloads).toHaveLength(1);
+      const block = getSectionBlock(getSlackPayload(0), 0);
+      expect(block.text?.text).toContain("Build Cancelled");
+
+      const button = getButton(block);
+      expect(button.text.text).toBe("View Logs");
+      expect(button.style).toBeUndefined();
+      expect(button.url).toBe(
+        "https://dash.cloudflare.com/test-account-id/workers/services/view/test-worker/production/builds/build-canceled-123",
+      );
+
+      const logsCall = fetchCalls.find((call) => call.url.includes("/logs"));
+      expect(logsCall).toBeUndefined();
+    });
+
     it("buildOutcome が cancelled のときはキャンセルを通知する", async () => {
       mockFetch((url) => {
         if (url.includes("hooks.slack.com")) {
@@ -494,7 +602,7 @@ describe("Workers Builds の通知", () => {
   });
 
   describe("バッチ処理", () => {
-    it("複数のメッセージを処理し、開始と待機のイベントは通知しない", async () => {
+    it("複数のメッセージを順に通知し、待機のイベントは通知しない", async () => {
       mockFetch((url) => {
         if (url.includes("hooks.slack.com")) {
           return new Response("ok");
@@ -512,6 +620,15 @@ describe("Workers Builds の通知", () => {
             createdAt: "2025-05-01T02:48:57.132Z",
           },
         }),
+        createMockEvent({
+          type: "cf.workersBuilds.worker.build.queued",
+          payload: {
+            buildUuid: "build-2",
+            status: "queued",
+            buildOutcome: null,
+            createdAt: "2025-05-01T02:48:57.132Z",
+          },
+        }),
         createMockEvent({ type: "cf.workersBuilds.worker.build.succeeded" }),
       ];
 
@@ -520,9 +637,9 @@ describe("Workers Builds の通知", () => {
 
       await worker.queue(batch, env);
 
-      // succeededのイベントだけが通知される
-      expect(slackPayloads).toHaveLength(1);
-      expect(getSectionBlock(getSlackPayload(0), 0).text?.text).toContain("Production Deploy");
+      expect(slackPayloads).toHaveLength(2);
+      expect(getSectionBlock(getSlackPayload(0), 0).text?.text).toContain("Build Started");
+      expect(getSectionBlock(getSlackPayload(1), 0).text?.text).toContain("Production Deploy");
     });
   });
 
