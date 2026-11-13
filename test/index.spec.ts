@@ -131,14 +131,8 @@ describe("Workers Builds の通知", () => {
   }
 
   describe("ビルド成功", () => {
-    it("本番ブランチでは Worker の URL を付けて本番デプロイを通知する", async () => {
+    it("本番ブランチではダッシュボードを開く View Build ボタンを付けて本番デプロイを通知する", async () => {
       mockFetch((url) => {
-        if (url.includes("/builds/builds/") && !url.includes("/logs")) {
-          return new Response(JSON.stringify({ result: {} }));
-        }
-        if (url.includes("/subdomain")) {
-          return new Response(JSON.stringify({ result: { subdomain: "my-account" } }));
-        }
         if (url.includes("hooks.slack.com")) {
           return new Response("ok");
         }
@@ -175,20 +169,22 @@ describe("Workers Builds の通知", () => {
 
       expect(slackPayloads).toHaveLength(1);
       const payload = getSlackPayload(0);
-      expect(payload.blocks).toBeDefined();
-      expect(getSectionBlock(payload, 0).text?.text).toContain("Production Deploy");
-      expect(getSectionBlock(payload, 0).text?.text).toContain("test-worker");
+      const block = getSectionBlock(payload, 0);
+      expect(block.text?.text).toContain("Production Deploy");
+      expect(block.text?.text).toContain("test-worker");
+
+      const button = getButton(block);
+      expect(button.text.text).toBe("View Build");
+      expect(button.url).toBe(
+        "https://dash.cloudflare.com/test-account-id/workers/services/view/test-worker/production/builds/build-123",
+      );
+
+      const cloudflareApiCall = fetchCalls.find((call) => call.url.includes("api.cloudflare.com"));
+      expect(cloudflareApiCall).toBeUndefined();
     });
 
-    it("本番以外のブランチではプレビューデプロイを通知する", async () => {
+    it("本番以外のブランチではダッシュボードを開く View Build ボタンを付けてプレビューデプロイを通知する", async () => {
       mockFetch((url) => {
-        if (url.includes("/builds/builds/") && !url.includes("/logs")) {
-          return new Response(
-            JSON.stringify({
-              result: { preview_url: "https://preview-abc123.workers.dev" },
-            }),
-          );
-        }
         if (url.includes("hooks.slack.com")) {
           return new Response("ok");
         }
@@ -225,7 +221,17 @@ describe("Workers Builds の通知", () => {
 
       expect(slackPayloads).toHaveLength(1);
       const payload = getSlackPayload(0);
-      expect(getSectionBlock(payload, 0).text?.text).toContain("Preview Deploy");
+      const block = getSectionBlock(payload, 0);
+      expect(block.text?.text).toContain("Preview Deploy");
+
+      const button = getButton(block);
+      expect(button.text.text).toBe("View Build");
+      expect(button.url).toBe(
+        "https://dash.cloudflare.com/test-account-id/workers/services/view/test-worker/production/builds/build-123",
+      );
+
+      const cloudflareApiCall = fetchCalls.find((call) => call.url.includes("api.cloudflare.com"));
+      expect(cloudflareApiCall).toBeUndefined();
     });
   });
 
@@ -457,24 +463,27 @@ describe("Workers Builds の通知", () => {
         return new Response("Not found", { status: 404 });
       });
 
-      const event = createMockEvent();
+      const event = createMockEvent({
+        type: "cf.workersBuilds.worker.build.failed",
+        payload: {
+          buildUuid: "build-123",
+          status: "stopped",
+          buildOutcome: "failure",
+          createdAt: "2025-05-01T02:48:57.132Z",
+        },
+      });
       const messages = [createQueueMessage(event)];
       const batch = createMessageBatch("builds-event-subscriptions", messages);
 
       await worker.queue(batch, env);
       expect(slackPayloads).toHaveLength(1);
+      expect(getSectionBlock(getSlackPayload(0), 0).text?.text).toContain("Build Failed");
     });
   });
 
   describe("バッチ処理", () => {
     it("複数のメッセージを処理し、開始と待機のイベントは通知しない", async () => {
       mockFetch((url) => {
-        if (url.includes("/builds/builds/") && !url.includes("/logs")) {
-          return new Response(JSON.stringify({ result: {} }));
-        }
-        if (url.includes("/subdomain")) {
-          return new Response(JSON.stringify({ result: { subdomain: "test" } }));
-        }
         if (url.includes("hooks.slack.com")) {
           return new Response("ok");
         }
@@ -508,12 +517,6 @@ describe("Workers Builds の通知", () => {
   describe("メタデータの扱い", () => {
     it("buildTriggerMetadata がなくても通知を送る", async () => {
       mockFetch((url) => {
-        if (url.includes("/builds/builds/") && !url.includes("/logs")) {
-          return new Response(JSON.stringify({ result: {} }));
-        }
-        if (url.includes("/subdomain")) {
-          return new Response(JSON.stringify({ result: { subdomain: "test" } }));
-        }
         if (url.includes("hooks.slack.com")) {
           return new Response("ok");
         }
@@ -538,7 +541,7 @@ describe("Workers Builds の通知", () => {
   });
 
   describe("API トークンがない場合", () => {
-    it("CLOUDFLARE_API_TOKEN が未設定でも URL なしで通知を送る", async () => {
+    it("CLOUDFLARE_API_TOKEN が未設定でもビルドログなしでビルド失敗を通知する", async () => {
       mockFetch((url) => {
         if (url.includes("hooks.slack.com")) {
           return new Response("ok");
@@ -549,7 +552,15 @@ describe("Workers Builds の通知", () => {
         return new Response("Not found", { status: 404 });
       });
 
-      const event = createMockEvent();
+      const event = createMockEvent({
+        type: "cf.workersBuilds.worker.build.failed",
+        payload: {
+          buildUuid: "build-123",
+          status: "stopped",
+          buildOutcome: "failure",
+          createdAt: "2025-05-01T02:48:57.132Z",
+        },
+      });
       const messages = [createQueueMessage(event)];
       const batch = createMessageBatch("builds-event-subscriptions", messages);
 
@@ -557,7 +568,9 @@ describe("Workers Builds の通知", () => {
       await worker.queue(batch, envWithoutToken);
 
       expect(slackPayloads).toHaveLength(1);
-      expect(getSectionBlock(getSlackPayload(0), 0).text?.text).toContain("Production Deploy");
+      const payload = getSlackPayload(0);
+      expect(getSectionBlock(payload, 0).text?.text).toContain("Build Failed");
+      expect(findErrorBlock(payload)?.text?.text).toContain("No logs available");
     });
   });
 });

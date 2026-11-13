@@ -1,4 +1,4 @@
-import { fetchBuildLogs, fetchBuildUrls } from "./api";
+import { fetchBuildLogs } from "./api";
 import { getBuildStatus } from "./helpers";
 import { buildSlackPayload, sendSlackNotification } from "./slack";
 import type { CloudflareEvent, Env } from "./types";
@@ -30,17 +30,13 @@ export default {
 
         const status = getBuildStatus(event);
 
-        let previewUrl: string | null = null;
-        let liveUrl: string | null = null;
         let logs: string[] = [];
 
-        if (status.isSucceeded) {
-          ({ previewUrl, liveUrl } = await fetchBuildUrls(event, env));
-        } else if (status.isFailed && !status.isCancelled) {
+        if (status.isFailed && !status.isCancelled) {
           logs = await fetchBuildLogs(event, env);
         }
 
-        const payload = buildSlackPayload(event, previewUrl, liveUrl, logs);
+        const payload = buildSlackPayload(event, logs);
         await sendSlackNotification(env.SLACK_WEBHOOK_URL, payload);
 
         message.ack();

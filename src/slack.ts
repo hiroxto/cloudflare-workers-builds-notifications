@@ -68,26 +68,15 @@ function buildContextElements(event: CloudflareEvent): MrkdwnElement[] {
   return elements;
 }
 
-function buildSuccessMessage(
-  event: CloudflareEvent,
-  isProduction: boolean,
-  previewUrl: string | null,
-  liveUrl: string | null,
-): SlackPayload {
+function buildSuccessMessage(event: CloudflareEvent, isProduction: boolean): SlackPayload {
   const workerName = event.source?.workerName || "Worker";
   const dashUrl = getDashboardUrl(event);
 
   const title = isProduction ? "Production Deploy" : "Preview Deploy";
-  const buttonText = isProduction
-    ? liveUrl
-      ? "View Worker"
-      : "View Build"
-    : previewUrl
-      ? "View Preview"
-      : "View Build";
-  const buttonUrl = isProduction ? liveUrl || dashUrl : previewUrl || dashUrl;
 
-  const blocks: KnownBlock[] = [buildSectionBlock(`✅  *${title}*\n*${workerName}*`, buttonText, buttonUrl)];
+  const blocks: KnownBlock[] = [
+    buildSectionBlock(`✅  *${title}*\n*${workerName}*`, dashUrl ? "View Build" : undefined, dashUrl),
+  ];
 
   const contextElements = buildContextElements(event);
   if (contextElements.length > 0) {
@@ -146,18 +135,13 @@ function buildFallbackMessage(event: CloudflareEvent): SlackPayload {
   };
 }
 
-export function buildSlackPayload(
-  event: CloudflareEvent,
-  previewUrl: string | null,
-  liveUrl: string | null,
-  logs: string[],
-): SlackPayload {
+export function buildSlackPayload(event: CloudflareEvent, logs: string[]): SlackPayload {
   const status = getBuildStatus(event);
   const meta = event.payload?.buildTriggerMetadata;
   const isProduction = isProductionBranch(meta?.branch);
 
   if (status.isSucceeded) {
-    return buildSuccessMessage(event, isProduction, previewUrl, liveUrl);
+    return buildSuccessMessage(event, isProduction);
   }
 
   if (status.isFailed) {
