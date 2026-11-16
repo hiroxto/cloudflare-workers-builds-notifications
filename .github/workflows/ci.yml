@@ -25,7 +25,6 @@ jobs:
           echo "600ebddcb3aaf1fd53653a8d7985df44528722c0f5ee7eb9fff86f26a1a4e5a8  $installer" | sha256sum -c -
           sh "$installer" --ci
 
-      # mise runはmiseが管理するnpmをPATHの先頭に置き、safe-chainのnpmを経由しなくなるため、npm ciはmiseのタスクで実行しない
       - run: npm ci
       - run: mise run check
       - run: mise run tsc
