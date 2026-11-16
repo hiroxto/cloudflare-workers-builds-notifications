@@ -20,15 +20,16 @@ Workers Builds のイベントを Queue のイベントサブスクリプショ�
 
 ## 開発環境のセットアップ
 
-Node.js と npm のバージョンは mise で管理する。
+Node.js と npm のバージョンと、開発で使うタスクは mise で管理する。
 Node.js は `.node-version`、npm は `package.json` の `packageManager` に記載したバージョンを使う。
 
 ```sh
 mise install
-cp .dev.vars.example .dev.vars
-npm ci
-npm run dev
+mise run init
+mise run dev
 ```
+
+`mise run init` は `.dev.vars.example` を `.dev.vars` にコピーしてから `npm ci` を実行する。`.dev.vars` が既にある場合はコピーしない。
 
 ## Cloudflare の設定
 
@@ -76,13 +77,21 @@ Queue を作成してから Worker をデプロイする。Queue がないとデ
 
 ## コマンド
 
+開発で使うコマンドは mise のタスクとして定義している。`mise tasks` でタスクの一覧を表示できる。
+
 | コマンド | 用途 |
 | --- | --- |
-| `npm run dev` | ローカルで Worker を起動する |
+| `mise run init` | `.dev.vars` を用意し、依存パッケージをインストールする |
+| `mise run dev` | ローカルで Worker を起動する |
+| `mise run test` | テストを実行する |
+| `mise run check` | Biome で lint と整形を検査する |
+| `mise run check:fix` | Biome の指摘を自動で修正する |
+| `mise run tsc` | TypeScript の型検査を行う |
+| `mise run cf-typegen` | `worker-configuration.d.ts` を生成する |
+
+デプロイとログの表示は npm scripts で実行する。
+
+| コマンド | 用途 |
+| --- | --- |
 | `npm run deploy` | Worker をデプロイする |
 | `npm run tail` | デプロイした Worker のログを表示する |
-| `npm run test` | テストを実行する |
-| `npm run check` | Biome で lint と整形を検査する |
-| `npm run check:fix` | Biome の指摘を自動で修正する |
-| `npm run tsc` | TypeScript の型検査を行う |
-| `npm run cf-typegen` | `worker-configuration.d.ts` を生成する |
