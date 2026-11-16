@@ -6,9 +6,7 @@
   "packageManager": "npm@12.2.2",
   "scripts": {
     "cf-typegen": "wrangler types",
-    "deploy": "wrangler deploy",
     "dev": "wrangler dev",
-    "tail": "wrangler tail",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "biome lint --error-on-warnings",
