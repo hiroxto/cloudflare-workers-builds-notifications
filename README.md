@@ -3,7 +3,6 @@
 Cloudflare Workers Builds のビルド結果を Webhook に通知する Cloudflare Workers。
 
 Workers Builds のイベントを Queue のイベントサブスクリプションで受け取り、Slack の Block Kit 形式で Webhook に送信する。
-[cloudflare/templates の workers-builds-notifications-template](https://github.com/cloudflare/templates/tree/main/workers-builds-notifications-template) をもとに作成した。
 
 | イベント | 通知内容 |
 | --- | --- |
@@ -13,21 +12,18 @@ Workers Builds のイベントを Queue のイベントサブスクリプショ�
 | ビルド失敗 | ビルドログから抜き出したエラーメッセージ |
 | ビルドのキャンセル | キャンセルされたこと |
 
-どの通知にも、Cloudflare のダッシュボードでビルドログを開く「View Logs」ボタンを付ける。ビルド失敗の通知では、このボタンを赤色にする。Worker やプレビューの URL は通知に含めない。
-
-ビルドの待機のイベントは、通知を送らずに Queue のメッセージを処理済み（ack）にする。
+ビルドの待機のイベントは、通知を送らずに Queue のメッセージを処理済みにする。
 本番ブランチとして扱うのは `main`、`master`、`production`、`prod` の4つ。
 
 ## 開発環境のセットアップ
 
-Node.js と npm のバージョンは mise で管理する。
-Node.js は `.node-version`、npm は `package.json` の `packageManager` に記載したバージョンを使う。
-
 ```sh
+# miseで管理するツールをインストールする
 mise install
-cp .dev.vars.example .dev.vars
-npm ci
-npm run dev
+# 開発環境のセットアップ。実行後に .dev.vars を編集する
+mise run init
+# 開発サーバーを起動する
+mise run dev
 ```
 
 ## Cloudflare の設定
@@ -73,16 +69,3 @@ Queue を作成してから Worker をデプロイする。Queue がないとデ
 | --- | --- |
 | `SLACK_WEBHOOK_URL` | 通知先の Webhook URL |
 | `CLOUDFLARE_API_TOKEN` | ビルドログの取得に使う API トークン |
-
-## コマンド
-
-| コマンド | 用途 |
-| --- | --- |
-| `npm run dev` | ローカルで Worker を起動する |
-| `npm run deploy` | Worker をデプロイする |
-| `npm run tail` | デプロイした Worker のログを表示する |
-| `npm run test` | テストを実行する |
-| `npm run check` | Biome で lint と整形を検査する |
-| `npm run check:fix` | Biome の指摘を自動で修正する |
-| `npm run tsc` | TypeScript の型検査を行う |
-| `npm run cf-typegen` | `worker-configuration.d.ts` を生成する |

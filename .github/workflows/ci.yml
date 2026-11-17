@@ -26,6 +26,6 @@ jobs:
           sh "$installer" --ci
 
       - run: npm ci
-      - run: npm run check
-      - run: npm run tsc
-      - run: npm run test
+      - run: mise run check
+      - run: mise run tsc
+      - run: mise run test

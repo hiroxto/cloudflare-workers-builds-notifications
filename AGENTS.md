@@ -11,21 +11,23 @@ Discord は Webhook URL の末尾に `/slack` を付けると Slack 形式のペ
 ## コマンド
 
 Node.js と npm のバージョンは mise で管理している（`.node-version` と `package.json` の `packageManager`）。
-ローカルで動かすときは `.dev.vars.example` を `.dev.vars` にコピーする。
+開発で使うコマンドは `mise.toml` に mise のタスクとして定義している。
 
 ```sh
+# .dev.vars.example を .dev.vars にコピーし（既にあればコピーしない）、npm ci を実行する
+mise run init
 # ローカルで Worker を起動する
-npm run dev
+mise run dev
 # テストをすべて実行する
-npm run test
+mise run test
 # Biome で lint と整形を検査する
-npm run check
+mise run check
 # Biome の指摘を自動で修正する
-npm run check:fix
+mise run check:fix
 # 型検査
-npm run tsc
+mise run tsc
 # worker-configuration.d.ts を生成する
-npm run cf-typegen
+mise run cf-typegen
 ```
 
 ## テスト

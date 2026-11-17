@@ -1,2 +1,33 @@
 [settings]
 idiomatic_version_file_enable_tools = ["node", "npm"]
+
+[tasks.init]
+description = "開発環境を準備する"
+run = [
+  "[ -f .dev.vars ] || cp .dev.vars.example .dev.vars",
+  "npm ci",
+]
+
+[tasks.dev]
+description = "ローカルで Worker を起動する"
+run = "npm run dev"
+
+[tasks.test]
+description = "テストを実行する"
+run = "npm run test"
+
+[tasks.check]
+description = "Biome で lint と整形を検査する"
+run = "npm run check"
+
+[tasks."check:fix"]
+description = "Biome の指摘を自動で修正する"
+run = "npm run check:fix"
+
+[tasks.tsc]
+description = "TypeScript の型検査を行う"
+run = "npm run tsc"
+
+[tasks.cf-typegen]
+description = "worker-configuration.d.ts を生成する"
+run = "npm run cf-typegen"
