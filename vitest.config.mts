@@ -15,7 +15,8 @@ export default defineConfig({
           },
         },
         bindings: {
-          SLACK_WEBHOOK_URL: "https://hooks.slack.com/test",
+          PRODUCTION_SLACK_WEBHOOK_URL: "https://hooks.slack.com/production",
+          PREVIEW_SLACK_WEBHOOK_URL: "https://hooks.slack.com/preview",
           CLOUDFLARE_API_TOKEN: "test-api-token",
         },
       },
