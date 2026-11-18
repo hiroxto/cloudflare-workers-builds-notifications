@@ -106,6 +106,10 @@ describe("Workers Builds の通知", () => {
     };
   }
 
+  function getSlackWebhookUrls(): string[] {
+    return fetchCalls.filter((call) => call.url.includes("hooks.slack.com")).map((call) => call.url);
+  }
+
   function getSlackPayload(index: number): SlackPayload {
     const payload = slackPayloads[index];
     assert(payload, `Slack payload at index ${index} was not sent`);
@@ -170,6 +174,7 @@ describe("Workers Builds の通知", () => {
 
       await worker.queue(batch, env);
 
+      expect(getSlackWebhookUrls()).toEqual(["https://hooks.slack.com/preview"]);
       expect(slackPayloads).toHaveLength(1);
       const payload = getSlackPayload(0);
       const block = getSectionBlock(payload, 0);
@@ -233,6 +238,7 @@ describe("Workers Builds の通知", () => {
 
       await worker.queue(batch, env);
 
+      expect(getSlackWebhookUrls()).toEqual(["https://hooks.slack.com/production"]);
       expect(slackPayloads).toHaveLength(1);
       const payload = getSlackPayload(0);
       const block = getSectionBlock(payload, 0);
@@ -286,6 +292,7 @@ describe("Workers Builds の通知", () => {
 
       await worker.queue(batch, env);
 
+      expect(getSlackWebhookUrls()).toEqual(["https://hooks.slack.com/preview"]);
       expect(slackPayloads).toHaveLength(1);
       const payload = getSlackPayload(0);
       const block = getSectionBlock(payload, 0);
@@ -356,6 +363,7 @@ describe("Workers Builds の通知", () => {
 
       await worker.queue(batch, env);
 
+      expect(getSlackWebhookUrls()).toEqual(["https://hooks.slack.com/preview"]);
       expect(slackPayloads).toHaveLength(1);
       const payload = getSlackPayload(0);
       expect(getSectionBlock(payload, 0).text?.text).toContain("Build Failed");
@@ -561,15 +569,84 @@ describe("Workers Builds の通知", () => {
   });
 
   describe("エラー処理", () => {
-    it("SLACK_WEBHOOK_URL が未設定でも例外を投げない", async () => {
-      const event = createMockEvent();
-      const messages = [createQueueMessage(event)];
+    it("PRODUCTION_SLACK_WEBHOOK_URL が未設定のときは本番ブランチのビルドを通知せず、その他のブランチのビルドは通知する", async () => {
+      mockFetch((url) => {
+        if (url.includes("hooks.slack.com")) {
+          return new Response("ok");
+        }
+        return new Response("Not found", { status: 404 });
+      });
+
+      const productionEvent = createMockEvent();
+      const previewEvent = createMockEvent({
+        payload: {
+          buildUuid: "build-preview-123",
+          status: "stopped",
+          buildOutcome: "success",
+          createdAt: "2025-05-01T02:48:57.132Z",
+          buildTriggerMetadata: {
+            buildTriggerSource: "push_event",
+            branch: "feature/new-feature",
+            commitHash: "def456abc789",
+            commitMessage: "Add new feature",
+            author: "dev@example.com",
+            buildCommand: "npm run build",
+            deployCommand: "npm run deploy",
+            rootDirectory: "/",
+            repoName: "my-worker",
+            providerAccountName: "cloudflare",
+            providerType: "github",
+          },
+        },
+      });
+      const messages = [createQueueMessage(productionEvent), createQueueMessage(previewEvent)];
       const batch = createMessageBatch("builds-event-subscriptions", messages);
 
-      const envWithoutSlack: typeof env = { ...env, SLACK_WEBHOOK_URL: "" };
+      const envWithoutProduction: typeof env = { ...env, PRODUCTION_SLACK_WEBHOOK_URL: "" };
+      await worker.queue(batch, envWithoutProduction);
 
-      // 例外が発生しないことを確かめる
-      await worker.queue(batch, envWithoutSlack);
+      expect(getSlackWebhookUrls()).toEqual(["https://hooks.slack.com/preview"]);
+      expect(getSectionBlock(getSlackPayload(0), 0).text?.text).toContain("Preview Deploy");
+    });
+
+    it("PREVIEW_SLACK_WEBHOOK_URL が未設定のときは本番ブランチ以外のビルドを通知せず、本番ブランチのビルドは通知する", async () => {
+      mockFetch((url) => {
+        if (url.includes("hooks.slack.com")) {
+          return new Response("ok");
+        }
+        return new Response("Not found", { status: 404 });
+      });
+
+      const previewEvent = createMockEvent({
+        payload: {
+          buildUuid: "build-preview-123",
+          status: "stopped",
+          buildOutcome: "success",
+          createdAt: "2025-05-01T02:48:57.132Z",
+          buildTriggerMetadata: {
+            buildTriggerSource: "push_event",
+            branch: "feature/new-feature",
+            commitHash: "def456abc789",
+            commitMessage: "Add new feature",
+            author: "dev@example.com",
+            buildCommand: "npm run build",
+            deployCommand: "npm run deploy",
+            rootDirectory: "/",
+            repoName: "my-worker",
+            providerAccountName: "cloudflare",
+            providerType: "github",
+          },
+        },
+      });
+      const productionEvent = createMockEvent();
+      const messages = [createQueueMessage(previewEvent), createQueueMessage(productionEvent)];
+      const batch = createMessageBatch("builds-event-subscriptions", messages);
+
+      const envWithoutPreview: typeof env = { ...env, PREVIEW_SLACK_WEBHOOK_URL: "" };
+      await worker.queue(batch, envWithoutPreview);
+
+      expect(getSlackWebhookUrls()).toEqual(["https://hooks.slack.com/production"]);
+      expect(getSectionBlock(getSlackPayload(0), 0).text?.text).toContain("Production Deploy");
     });
 
     it("Cloudflare API でエラーが起きても通知を送る", async () => {
@@ -644,7 +721,7 @@ describe("Workers Builds の通知", () => {
   });
 
   describe("メタデータの扱い", () => {
-    it("buildTriggerMetadata がなくても通知を送る", async () => {
+    it("buildTriggerMetadata がなくても本番ブランチのビルドとして通知を送る", async () => {
       mockFetch((url) => {
         if (url.includes("hooks.slack.com")) {
           return new Response("ok");
@@ -665,6 +742,7 @@ describe("Workers Builds の通知", () => {
       const batch = createMessageBatch("builds-event-subscriptions", messages);
 
       await worker.queue(batch, env);
+      expect(getSlackWebhookUrls()).toEqual(["https://hooks.slack.com/production"]);
       expect(slackPayloads).toHaveLength(1);
     });
   });

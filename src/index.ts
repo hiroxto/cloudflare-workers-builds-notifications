@@ -1,18 +1,10 @@
 import { fetchBuildLogs } from "./api";
-import { getBuildStatus } from "./helpers";
+import { getBuildStatus, isProductionBranch } from "./helpers";
 import { buildSlackPayload, sendSlackNotification } from "./slack";
 import type { CloudflareEvent, Env } from "./types";
 
 export default {
   async queue(batch: MessageBatch<CloudflareEvent>, env: Env): Promise<void> {
-    if (!env.SLACK_WEBHOOK_URL) {
-      console.error("SLACK_WEBHOOK_URL is not configured");
-      for (const message of batch.messages) {
-        message.ack();
-      }
-      return;
-    }
-
     for (const message of batch.messages) {
       try {
         const event = message.body;
@@ -28,6 +20,16 @@ export default {
           continue;
         }
 
+        const webhookUrlName = isProductionBranch(event.payload.buildTriggerMetadata?.branch)
+          ? "PRODUCTION_SLACK_WEBHOOK_URL"
+          : "PREVIEW_SLACK_WEBHOOK_URL";
+        const webhookUrl = env[webhookUrlName];
+        if (!webhookUrl) {
+          console.error(`${webhookUrlName} is not configured`);
+          message.ack();
+          continue;
+        }
+
         const status = getBuildStatus(event);
 
         let logs: string[] = [];
@@ -37,7 +39,7 @@ export default {
         }
 
         const payload = buildSlackPayload(event, logs);
-        await sendSlackNotification(env.SLACK_WEBHOOK_URL, payload);
+        await sendSlackNotification(webhookUrl, payload);
 
         message.ack();
       } catch (error) {

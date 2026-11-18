@@ -1,5 +1,6 @@
 export interface Env {
-  SLACK_WEBHOOK_URL: string;
+  PRODUCTION_SLACK_WEBHOOK_URL: string;
+  PREVIEW_SLACK_WEBHOOK_URL: string;
   CLOUDFLARE_API_TOKEN: string;
 }
 
