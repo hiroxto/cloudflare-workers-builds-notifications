@@ -17,6 +17,10 @@ jobs:
 
       - name: Setup mise
         uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
+        with:
+          # 既定のキャッシュキーはmise.tomlなどmiseの設定ファイルのハッシュだけで作られ、idiomatic_version_file_enable_toolsで読む.node-versionとpackage.jsonのバージョンを上げても古いキャッシュが使われるため、両ファイルのハッシュを加える
+          # mise.lockを置けば既定のキャッシュキーに含まれるが、Renovateがmise.lockの更新に対応していないため使わない
+          cache_key: "{{default}}-${{ hashFiles('.node-version', 'package.json') }}"
 
       - name: Install safe-chain
         run: |
