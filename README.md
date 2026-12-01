@@ -13,10 +13,11 @@ Workers Builds のイベントを Queue のイベントサブスクリプショ�
 | ビルドのキャンセル | キャンセルされたこと |
 
 ビルドの待機のイベントは、通知を送らずに Queue のメッセージを処理済みにする。
-本番ブランチとして扱うのは `main`、`master`、`production`、`prod` の4つ。
+本番ブランチかどうかは、Workers Builds のビルド設定（Settings > Build > Branch control）で指定した本番ブランチを Cloudflare API で取得して判定する。
 
 通知先はブランチで分ける。本番ブランチのビルドは `PRODUCTION_SLACK_WEBHOOK_URL` に、その他のブランチのビルドは `PREVIEW_SLACK_WEBHOOK_URL` に送る。
 イベントにブランチの情報がないときは、本番ブランチのビルドとして扱う。
+本番ブランチを取得できないとき（`CLOUDFLARE_API_TOKEN` が未設定のときや API がエラーを返したとき）は、通知を送らずに Queue のメッセージを処理済みにする。
 通知先の Webhook URL が未設定のときは、通知を送らずに Queue のメッセージを処理済みにする。
 
 ## 開発環境のセットアップ
@@ -74,4 +75,4 @@ Queue を作成してから Worker をデプロイする。Queue がないとデ
 | --- | --- |
 | `PRODUCTION_SLACK_WEBHOOK_URL` | 本番ブランチのビルドの通知先の Webhook URL |
 | `PREVIEW_SLACK_WEBHOOK_URL` | 本番ブランチ以外のビルドの通知先の Webhook URL |
-| `CLOUDFLARE_API_TOKEN` | ビルドログの取得に使う API トークン |
+| `CLOUDFLARE_API_TOKEN` | 本番ブランチとビルドログの取得に使う API トークン |
