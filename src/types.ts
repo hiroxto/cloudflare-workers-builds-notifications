@@ -50,6 +50,21 @@ export interface BuildStatus {
   isCancelled: boolean;
 }
 
+export interface WorkerResponse {
+  result?: {
+    // Workers Builds APIのworker_tagとして使う値
+    id?: string;
+  };
+}
+
+export interface WorkerBuildSettingsResponse {
+  result?: {
+    git_repository?: {
+      branch?: string;
+    };
+  };
+}
+
 export interface LogsResponse {
   result?: {
     lines?: [number, string][];
