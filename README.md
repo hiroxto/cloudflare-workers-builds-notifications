@@ -16,8 +16,7 @@ Workers Builds のイベントを Queue のイベントサブスクリプショ�
 本番ブランチかどうかは、Workers Builds のビルド設定（Settings > Build > Branch control）で指定した本番ブランチを Cloudflare API で取得して判定する。
 
 通知先はブランチで分ける。本番ブランチのビルドは `PRODUCTION_SLACK_WEBHOOK_URL` に、その他のブランチのビルドは `PREVIEW_SLACK_WEBHOOK_URL` に送る。
-イベントにブランチの情報がないときは、本番ブランチのビルドとして扱う。
-本番ブランチを取得できないとき（`CLOUDFLARE_API_TOKEN` が未設定のときや API がエラーを返したとき）は、通知を送らずに Queue のメッセージを処理済みにする。
+イベントにブランチの情報がないときと、本番ブランチを取得できないとき（`CLOUDFLARE_API_TOKEN` が未設定のときや API がエラーを返したとき）は、本番ブランチのビルドとして扱う。
 通知先の Webhook URL が未設定のときは、通知を送らずに Queue のメッセージを処理済みにする。
 
 ## 開発環境のセットアップ
@@ -52,6 +51,7 @@ Queue を作成してから Worker をデプロイする。Queue がないとデ
    - Discord: チャンネルの Webhook URL の末尾に `/slack` を付ける。Discord は Slack 形式のペイロードを受け付ける。
 4. Cloudflare の API トークンを作成する。カスタムトークンに次の権限を付ける。
    - Workers Builds Configuration: Read
+   - Workers Scripts: Read
 5. シークレットを設定する。
 
    ```sh
