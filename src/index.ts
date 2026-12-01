@@ -1,5 +1,5 @@
-import { fetchBuildLogs } from "./api";
-import { getBuildStatus, isProductionBranch } from "./helpers";
+import { fetchBuildLogs, fetchProductionBranch } from "./api";
+import { getBuildStatus } from "./helpers";
 import { buildSlackPayload, sendSlackNotification } from "./slack";
 import type { CloudflareEvent, Env } from "./types";
 
@@ -20,9 +20,11 @@ export default {
           continue;
         }
 
-        const webhookUrlName = isProductionBranch(event.payload.buildTriggerMetadata?.branch)
-          ? "PRODUCTION_SLACK_WEBHOOK_URL"
-          : "PREVIEW_SLACK_WEBHOOK_URL";
+        // ブランチ名がないビルドは本番ブランチのビルドとして扱う。本番ブランチを取得できなければ例外になり、通知しない
+        const branch = event.payload.buildTriggerMetadata?.branch;
+        const isProduction = !branch || branch === (await fetchProductionBranch(event, env));
+
+        const webhookUrlName = isProduction ? "PRODUCTION_SLACK_WEBHOOK_URL" : "PREVIEW_SLACK_WEBHOOK_URL";
         const webhookUrl = env[webhookUrlName];
         if (!webhookUrl) {
           console.error(`${webhookUrlName} is not configured`);
@@ -38,7 +40,7 @@ export default {
           logs = await fetchBuildLogs(event, env);
         }
 
-        const payload = buildSlackPayload(event, logs);
+        const payload = buildSlackPayload(event, logs, isProduction);
         await sendSlackNotification(webhookUrl, payload);
 
         message.ack();

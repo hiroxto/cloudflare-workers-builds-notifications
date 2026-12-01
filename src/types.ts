@@ -50,6 +50,22 @@ export interface BuildStatus {
   isCancelled: boolean;
 }
 
+export interface BuildResponse {
+  result?: {
+    trigger?: {
+      external_script_id?: string;
+    };
+  };
+}
+
+export interface WorkerBuildSettingsResponse {
+  result?: {
+    git_repository?: {
+      branch?: string;
+    };
+  };
+}
+
 export interface LogsResponse {
   result?: {
     lines?: [number, string][];

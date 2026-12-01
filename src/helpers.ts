@@ -14,11 +14,6 @@ export function getBuildStatus(event: CloudflareEvent): BuildStatus {
   return { isStarted, isSucceeded, isFailed, isCancelled };
 }
 
-export function isProductionBranch(branch: string | undefined): boolean {
-  if (!branch) return true;
-  return ["main", "master", "production", "prod"].includes(branch.toLowerCase());
-}
-
 // "john.doe@example.com"は"john.doe"、"johndoe"と"@username"はそのまま返す
 export function extractAuthorName(author: string | undefined): string | null {
   if (!author) return null;

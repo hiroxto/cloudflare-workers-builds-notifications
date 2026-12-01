@@ -1,12 +1,5 @@
 import type { Button, ContextBlock, KnownBlock, MrkdwnElement, SectionBlock } from "@slack/types";
-import {
-  extractAuthorName,
-  extractBuildError,
-  getBuildStatus,
-  getCommitUrl,
-  getDashboardUrl,
-  isProductionBranch,
-} from "./helpers";
+import { extractAuthorName, extractBuildError, getBuildStatus, getCommitUrl, getDashboardUrl } from "./helpers";
 import type { CloudflareEvent } from "./types";
 
 export interface SlackPayload {
@@ -151,10 +144,8 @@ function buildFallbackMessage(event: CloudflareEvent): SlackPayload {
   };
 }
 
-export function buildSlackPayload(event: CloudflareEvent, logs: string[]): SlackPayload {
+export function buildSlackPayload(event: CloudflareEvent, logs: string[], isProduction: boolean): SlackPayload {
   const status = getBuildStatus(event);
-  const meta = event.payload?.buildTriggerMetadata;
-  const isProduction = isProductionBranch(meta?.branch);
 
   if (status.isStarted) {
     return buildStartedMessage(event);
