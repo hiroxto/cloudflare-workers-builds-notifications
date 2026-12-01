@@ -73,16 +73,17 @@ function createMockEvent(overrides: Partial<CloudflareEvent> = {}): CloudflareEv
   };
 }
 
-const BUILDS_API_BASE_URL = "https://api.cloudflare.com/client/v4/accounts/test-account-id/builds";
+const WORKER_API_URL = "https://api.cloudflare.com/client/v4/accounts/test-account-id/workers/workers/test-worker";
 const WORKER_TAG = "test-worker-tag";
+const BUILD_SETTINGS_API_URL = `https://api.cloudflare.com/client/v4/accounts/test-account-id/builds/workers/${WORKER_TAG}`;
 
-// ビルドの取得とビルド設定の取得のAPIに応答し、productionBranchを本番ブランチとして返す
-function respondBuildsApi(url: string, productionBranch: string): Response | null {
-  if (url === `${BUILDS_API_BASE_URL}/workers/${WORKER_TAG}`) {
-    return Response.json({ result: { git_repository: { branch: productionBranch } } });
+// Worker情報の取得とビルド設定の取得のAPIに応答し、productionBranchを本番ブランチとして返す
+function respondProductionBranchApis(url: string, productionBranch: string): Response | null {
+  if (url === WORKER_API_URL) {
+    return Response.json({ result: { id: WORKER_TAG } });
   }
-  if (url.startsWith(`${BUILDS_API_BASE_URL}/builds/`) && !url.includes("/logs")) {
-    return Response.json({ result: { trigger: { external_script_id: WORKER_TAG } } });
+  if (url === BUILD_SETTINGS_API_URL) {
+    return Response.json({ result: { git_repository: { branch: productionBranch } } });
   }
   return null;
 }
@@ -159,7 +160,7 @@ describe("Workers Builds の通知", () => {
         if (url.includes("hooks.slack.com")) {
           return new Response("ok");
         }
-        return respondBuildsApi(url, "main") ?? new Response("Not found", { status: 404 });
+        return respondProductionBranchApis(url, "main") ?? new Response("Not found", { status: 404 });
       });
 
       // イベントの内容はイベントスキーマのドキュメントにあるbuild.startedの例に合わせる
@@ -226,7 +227,7 @@ describe("Workers Builds の通知", () => {
         if (url.includes("hooks.slack.com")) {
           return new Response("ok");
         }
-        return respondBuildsApi(url, "main") ?? new Response("Not found", { status: 404 });
+        return respondProductionBranchApis(url, "main") ?? new Response("Not found", { status: 404 });
       });
 
       const event = createMockEvent({
@@ -280,7 +281,7 @@ describe("Workers Builds の通知", () => {
         if (url.includes("hooks.slack.com")) {
           return new Response("ok");
         }
-        return respondBuildsApi(url, "main") ?? new Response("Not found", { status: 404 });
+        return respondProductionBranchApis(url, "main") ?? new Response("Not found", { status: 404 });
       });
 
       const event = createMockEvent({
@@ -350,7 +351,7 @@ describe("Workers Builds の通知", () => {
         if (url.includes("hooks.slack.com")) {
           return new Response("ok");
         }
-        return respondBuildsApi(url, "main") ?? new Response("Not found", { status: 404 });
+        return respondProductionBranchApis(url, "main") ?? new Response("Not found", { status: 404 });
       });
 
       const event = createMockEvent({
@@ -412,7 +413,7 @@ describe("Workers Builds の通知", () => {
         if (url.includes("hooks.slack.com")) {
           return new Response("ok");
         }
-        return respondBuildsApi(url, "main") ?? new Response("Not found", { status: 404 });
+        return respondProductionBranchApis(url, "main") ?? new Response("Not found", { status: 404 });
       });
 
       const event = createMockEvent({
@@ -446,7 +447,7 @@ describe("Workers Builds の通知", () => {
         if (url.includes("hooks.slack.com")) {
           return new Response("ok");
         }
-        return respondBuildsApi(url, "main") ?? new Response("Not found", { status: 404 });
+        return respondProductionBranchApis(url, "main") ?? new Response("Not found", { status: 404 });
       });
 
       const event = createMockEvent({
@@ -487,7 +488,7 @@ describe("Workers Builds の通知", () => {
         if (url.includes("hooks.slack.com")) {
           return new Response("ok");
         }
-        return respondBuildsApi(url, "main") ?? new Response("Not found", { status: 404 });
+        return respondProductionBranchApis(url, "main") ?? new Response("Not found", { status: 404 });
       });
 
       // イベントの内容はイベントスキーマのドキュメントにあるbuild.canceledの例に合わせる
@@ -529,7 +530,7 @@ describe("Workers Builds の通知", () => {
         if (url.includes("hooks.slack.com")) {
           return new Response("ok");
         }
-        return respondBuildsApi(url, "main") ?? new Response("Not found", { status: 404 });
+        return respondProductionBranchApis(url, "main") ?? new Response("Not found", { status: 404 });
       });
 
       const event = createMockEvent({
@@ -564,7 +565,7 @@ describe("Workers Builds の通知", () => {
         if (url.includes("hooks.slack.com")) {
           return new Response("ok");
         }
-        return respondBuildsApi(url, "main") ?? new Response("Not found", { status: 404 });
+        return respondProductionBranchApis(url, "main") ?? new Response("Not found", { status: 404 });
       });
 
       const event = createMockEvent({
@@ -593,7 +594,7 @@ describe("Workers Builds の通知", () => {
         if (url.includes("hooks.slack.com")) {
           return new Response("ok");
         }
-        return respondBuildsApi(url, "main") ?? new Response("Not found", { status: 404 });
+        return respondProductionBranchApis(url, "main") ?? new Response("Not found", { status: 404 });
       });
 
       const productionEvent = createMockEvent();
@@ -633,7 +634,7 @@ describe("Workers Builds の通知", () => {
         if (url.includes("hooks.slack.com")) {
           return new Response("ok");
         }
-        return respondBuildsApi(url, "main") ?? new Response("Not found", { status: 404 });
+        return respondProductionBranchApis(url, "main") ?? new Response("Not found", { status: 404 });
       });
 
       const previewEvent = createMockEvent({
@@ -676,7 +677,7 @@ describe("Workers Builds の通知", () => {
         if (url.includes("hooks.slack.com")) {
           return new Response("ok");
         }
-        return respondBuildsApi(url, "main") ?? new Response("Not found", { status: 404 });
+        return respondProductionBranchApis(url, "main") ?? new Response("Not found", { status: 404 });
       });
 
       const event = createMockEvent({
@@ -703,7 +704,7 @@ describe("Workers Builds の通知", () => {
         if (url.includes("hooks.slack.com")) {
           return new Response("ok");
         }
-        return respondBuildsApi(url, "main") ?? new Response("Not found", { status: 404 });
+        return respondProductionBranchApis(url, "main") ?? new Response("Not found", { status: 404 });
       });
 
       const events = [
@@ -745,7 +746,7 @@ describe("Workers Builds の通知", () => {
         if (url.includes("hooks.slack.com")) {
           return new Response("ok");
         }
-        return respondBuildsApi(url, "main") ?? new Response("Not found", { status: 404 });
+        return respondProductionBranchApis(url, "main") ?? new Response("Not found", { status: 404 });
       });
 
       const event = createMockEvent({
@@ -801,23 +802,6 @@ describe("Workers Builds の通知", () => {
       expect(getSectionBlock(payload, 0).text?.text).toContain("Build Failed");
       expect(findErrorBlock(payload)?.text?.text).toContain("No logs available");
     });
-
-    it("CLOUDFLARE_API_TOKEN が未設定のときは、ブランチ名があるビルドを本番ブランチを判定できないため通知しない", async () => {
-      mockFetch((url) => {
-        if (url.includes("hooks.slack.com")) {
-          return new Response("ok");
-        }
-        return respondBuildsApi(url, "main") ?? new Response("Not found", { status: 404 });
-      });
-
-      const messages = [createQueueMessage(createMockEvent())];
-      const batch = createMessageBatch("builds-event-subscriptions", messages);
-
-      const envWithoutToken: typeof env = { ...env, CLOUDFLARE_API_TOKEN: "" };
-      await expect(worker.queue(batch, envWithoutToken)).resolves.toBeUndefined();
-
-      expect(fetchCalls).toEqual([]);
-    });
   });
 
   describe("本番ブランチの判定", () => {
@@ -838,7 +822,7 @@ describe("Workers Builds の通知", () => {
         if (url.includes("hooks.slack.com")) {
           return new Response("ok");
         }
-        return respondBuildsApi(url, "release") ?? new Response("Not found", { status: 404 });
+        return respondProductionBranchApis(url, "release") ?? new Response("Not found", { status: 404 });
       });
 
       const messages = [createQueueMessage(createSucceededEventOnBranch("release"))];
@@ -849,12 +833,9 @@ describe("Workers Builds の通知", () => {
       expect(getSlackWebhookUrls()).toEqual(["https://hooks.slack.com/production"]);
       expect(getSectionBlock(getSlackPayload(0), 0).text?.text).toContain("Production Deploy");
 
-      // ビルドのトリガーから得たWorkerのtagで、ビルド設定を取得する
+      // イベントのWorker名から得たtagで、ビルド設定を取得する
       const cloudflareApiCalls = fetchCalls.filter((call) => call.url.includes("api.cloudflare.com"));
-      expect(cloudflareApiCalls.map((call) => call.url)).toEqual([
-        `${BUILDS_API_BASE_URL}/builds/build-branch-123`,
-        `${BUILDS_API_BASE_URL}/workers/${WORKER_TAG}`,
-      ]);
+      expect(cloudflareApiCalls.map((call) => call.url)).toEqual([WORKER_API_URL, BUILD_SETTINGS_API_URL]);
       for (const call of cloudflareApiCalls) {
         expect(call.init?.headers).toEqual({ Authorization: "Bearer test-api-token" });
       }
@@ -865,7 +846,7 @@ describe("Workers Builds の通知", () => {
         if (url.includes("hooks.slack.com")) {
           return new Response("ok");
         }
-        return respondBuildsApi(url, "release") ?? new Response("Not found", { status: 404 });
+        return respondProductionBranchApis(url, "release") ?? new Response("Not found", { status: 404 });
       });
 
       const messages = [createQueueMessage(createSucceededEventOnBranch("main"))];
@@ -879,27 +860,23 @@ describe("Workers Builds の通知", () => {
 
     it.each<{ condition: string; respond: (url: string) => Response | null }>([
       {
-        condition: "ビルドの取得がエラーを返す",
-        respond: (url) =>
-          url.startsWith(`${BUILDS_API_BASE_URL}/builds/`) ? new Response("Forbidden", { status: 403 }) : null,
+        condition: "Worker情報の取得がエラーを返すとき",
+        respond: (url) => (url === WORKER_API_URL ? new Response("Forbidden", { status: 403 }) : null),
       },
       {
-        condition: "ビルドのトリガーに external_script_id がない",
-        respond: (url) =>
-          url.startsWith(`${BUILDS_API_BASE_URL}/builds/`) ? Response.json({ result: { trigger: {} } }) : null,
+        condition: "Worker情報に id がないとき",
+        respond: (url) => (url === WORKER_API_URL ? Response.json({ result: {} }) : null),
       },
       {
-        condition: "ビルド設定の取得がエラーを返す",
-        respond: (url) =>
-          url.startsWith(`${BUILDS_API_BASE_URL}/workers/`) ? new Response("Forbidden", { status: 403 }) : null,
+        condition: "ビルド設定の取得がエラーを返すとき",
+        respond: (url) => (url === BUILD_SETTINGS_API_URL ? new Response("Forbidden", { status: 403 }) : null),
       },
       {
-        condition: "ビルド設定に git_repository.branch がない",
-        respond: (url) =>
-          url.startsWith(`${BUILDS_API_BASE_URL}/workers/`) ? Response.json({ result: { git_repository: {} } }) : null,
+        condition: "ビルド設定に git_repository.branch がないとき",
+        respond: (url) => (url === BUILD_SETTINGS_API_URL ? Response.json({ result: { git_repository: {} } }) : null),
       },
       {
-        condition: "Cloudflare API への通信が失敗する",
+        condition: "Cloudflare API への通信が失敗するとき",
         respond: (url) => {
           if (url.includes("api.cloudflare.com")) {
             throw new Error("Network error");
@@ -907,20 +884,61 @@ describe("Workers Builds の通知", () => {
           return null;
         },
       },
-    ])("$conditionときは、本番ブランチを判定できないため通知しない", async ({ respond }) => {
+    ])("$condition、本番ブランチを判定できないため通知しない", async ({ respond }) => {
       mockFetch((url) => {
         if (url.includes("hooks.slack.com")) {
           return new Response("ok");
         }
-        return respond(url) ?? respondBuildsApi(url, "main") ?? new Response("Not found", { status: 404 });
+        return respond(url) ?? respondProductionBranchApis(url, "main") ?? new Response("Not found", { status: 404 });
       });
 
-      const messages = [createQueueMessage(createSucceededEventOnBranch("main"))];
+      const messages = [createQueueMessage(createSucceededEventOnBranch("feature/new-feature"))];
       const batch = createMessageBatch("builds-event-subscriptions", messages);
 
       await expect(worker.queue(batch, env)).resolves.toBeUndefined();
 
       expect(getSlackWebhookUrls()).toEqual([]);
+    });
+
+    it("CLOUDFLARE_API_TOKEN が未設定のときは、API を呼ばずに、本番ブランチを判定できないため通知しない", async () => {
+      mockFetch((url) => {
+        if (url.includes("hooks.slack.com")) {
+          return new Response("ok");
+        }
+        return respondProductionBranchApis(url, "main") ?? new Response("Not found", { status: 404 });
+      });
+
+      const messages = [createQueueMessage(createSucceededEventOnBranch("feature/new-feature"))];
+      const batch = createMessageBatch("builds-event-subscriptions", messages);
+
+      const envWithoutToken: typeof env = { ...env, CLOUDFLARE_API_TOKEN: "" };
+      await worker.queue(batch, envWithoutToken);
+
+      expect(getSlackWebhookUrls()).toEqual([]);
+      const cloudflareApiCall = fetchCalls.find((call) => call.url.includes("api.cloudflare.com"));
+      expect(cloudflareApiCall).toBeUndefined();
+    });
+
+    it("イベントに Worker 名がないときは、API を呼ばずに、本番ブランチを判定できないため通知しない", async () => {
+      mockFetch((url) => {
+        if (url.includes("hooks.slack.com")) {
+          return new Response("ok");
+        }
+        return respondProductionBranchApis(url, "main") ?? new Response("Not found", { status: 404 });
+      });
+
+      const event: CloudflareEvent = {
+        ...createSucceededEventOnBranch("feature/new-feature"),
+        source: { type: "workersBuilds.worker" },
+      };
+      const messages = [createQueueMessage(event)];
+      const batch = createMessageBatch("builds-event-subscriptions", messages);
+
+      await worker.queue(batch, env);
+
+      expect(getSlackWebhookUrls()).toEqual([]);
+      const cloudflareApiCall = fetchCalls.find((call) => call.url.includes("api.cloudflare.com"));
+      expect(cloudflareApiCall).toBeUndefined();
     });
   });
 });

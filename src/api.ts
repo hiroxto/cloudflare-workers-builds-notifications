@@ -1,30 +1,31 @@
-import type { BuildResponse, CloudflareEvent, Env, LogsResponse, WorkerBuildSettingsResponse } from "./types";
+import type { CloudflareEvent, Env, LogsResponse, WorkerBuildSettingsResponse, WorkerResponse } from "./types";
 
 // APIがcursorを返し続けても取得を終えられるように、取得するページ数に上限を設ける
 const MAX_LOG_PAGES = 50;
 
 export async function fetchProductionBranch(event: CloudflareEvent, env: Env): Promise<string> {
   const accountId = event.metadata.accountId;
+  const workerName = event.source?.workerName;
 
-  if (!accountId || !env.CLOUDFLARE_API_TOKEN) {
-    throw new Error("accountId or CLOUDFLARE_API_TOKEN is missing");
+  if (!accountId || !workerName || !env.CLOUDFLARE_API_TOKEN) {
+    throw new Error("accountId, workerName or CLOUDFLARE_API_TOKEN is missing");
   }
 
-  const baseUrl = `https://api.cloudflare.com/client/v4/accounts/${accountId}/builds`;
+  const baseUrl = `https://api.cloudflare.com/client/v4/accounts/${accountId}`;
   const headers = { Authorization: `Bearer ${env.CLOUDFLARE_API_TOKEN}` };
 
-  // ビルド設定のAPIはWorkerを名前ではなくtagで指定するため、ビルドのトリガーからtagを得る
-  const buildRes = await fetch(`${baseUrl}/builds/${event.payload.buildUuid}`, { headers });
-  if (!buildRes.ok) {
-    throw new Error(`Failed to fetch build ${event.payload.buildUuid}: ${buildRes.status}`);
+  // Worker Previewsのビルドはトリガーにプレビュー専用のtagを持ち、そのビルド設定の本番ブランチはプレビューのブランチになる。そのため、ビルドのトリガーではなくWorker名からtagを得る
+  const workerRes = await fetch(`${baseUrl}/workers/workers/${workerName}`, { headers });
+  if (!workerRes.ok) {
+    throw new Error(`Failed to fetch worker ${workerName}: ${workerRes.status}`);
   }
-  const build: BuildResponse = await buildRes.json();
-  const workerTag = build.result?.trigger?.external_script_id;
+  const worker: WorkerResponse = await workerRes.json();
+  const workerTag = worker.result?.id;
   if (!workerTag) {
-    throw new Error(`Build ${event.payload.buildUuid} has no trigger.external_script_id`);
+    throw new Error(`Worker ${workerName} has no id`);
   }
 
-  const settingsRes = await fetch(`${baseUrl}/workers/${workerTag}`, { headers });
+  const settingsRes = await fetch(`${baseUrl}/builds/workers/${workerTag}`, { headers });
   if (!settingsRes.ok) {
     throw new Error(`Failed to fetch build settings of worker ${workerTag}: ${settingsRes.status}`);
   }

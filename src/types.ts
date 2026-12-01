@@ -50,11 +50,10 @@ export interface BuildStatus {
   isCancelled: boolean;
 }
 
-export interface BuildResponse {
+export interface WorkerResponse {
   result?: {
-    trigger?: {
-      external_script_id?: string;
-    };
+    // Workers Builds APIのworker_tagとして使う値
+    id?: string;
   };
 }
 
