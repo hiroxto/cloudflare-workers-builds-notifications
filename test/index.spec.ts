@@ -858,6 +858,7 @@ describe("Workers Builds の通知", () => {
       expect(getSectionBlock(getSlackPayload(0), 0).text?.text).toContain("Preview Deploy");
     });
 
+    // 本番ブランチを取得できればプレビューと判定される feature/new-feature のビルドで、本番として扱われることを確かめる
     it.each<{ condition: string; respond: (url: string) => Response | null }>([
       {
         condition: "Worker情報の取得がエラーを返すとき",
@@ -884,7 +885,7 @@ describe("Workers Builds の通知", () => {
           return null;
         },
       },
-    ])("$condition、本番ブランチを判定できないため通知しない", async ({ respond }) => {
+    ])("$condition、本番ブランチのビルドとして本番の通知先に送る", async ({ respond }) => {
       mockFetch((url) => {
         if (url.includes("hooks.slack.com")) {
           return new Response("ok");
@@ -895,12 +896,13 @@ describe("Workers Builds の通知", () => {
       const messages = [createQueueMessage(createSucceededEventOnBranch("feature/new-feature"))];
       const batch = createMessageBatch("builds-event-subscriptions", messages);
 
-      await expect(worker.queue(batch, env)).resolves.toBeUndefined();
+      await worker.queue(batch, env);
 
-      expect(getSlackWebhookUrls()).toEqual([]);
+      expect(getSlackWebhookUrls()).toEqual(["https://hooks.slack.com/production"]);
+      expect(getSectionBlock(getSlackPayload(0), 0).text?.text).toContain("Production Deploy");
     });
 
-    it("CLOUDFLARE_API_TOKEN が未設定のときは、API を呼ばずに、本番ブランチを判定できないため通知しない", async () => {
+    it("CLOUDFLARE_API_TOKEN が未設定のときは、API を呼ばずに本番ブランチのビルドとして本番の通知先に送る", async () => {
       mockFetch((url) => {
         if (url.includes("hooks.slack.com")) {
           return new Response("ok");
@@ -914,12 +916,12 @@ describe("Workers Builds の通知", () => {
       const envWithoutToken: typeof env = { ...env, CLOUDFLARE_API_TOKEN: "" };
       await worker.queue(batch, envWithoutToken);
 
-      expect(getSlackWebhookUrls()).toEqual([]);
+      expect(getSlackWebhookUrls()).toEqual(["https://hooks.slack.com/production"]);
       const cloudflareApiCall = fetchCalls.find((call) => call.url.includes("api.cloudflare.com"));
       expect(cloudflareApiCall).toBeUndefined();
     });
 
-    it("イベントに Worker 名がないときは、API を呼ばずに、本番ブランチを判定できないため通知しない", async () => {
+    it("イベントに Worker 名がないときは、API を呼ばずに本番ブランチのビルドとして本番の通知先に送る", async () => {
       mockFetch((url) => {
         if (url.includes("hooks.slack.com")) {
           return new Response("ok");
@@ -936,7 +938,7 @@ describe("Workers Builds の通知", () => {
 
       await worker.queue(batch, env);
 
-      expect(getSlackWebhookUrls()).toEqual([]);
+      expect(getSlackWebhookUrls()).toEqual(["https://hooks.slack.com/production"]);
       const cloudflareApiCall = fetchCalls.find((call) => call.url.includes("api.cloudflare.com"));
       expect(cloudflareApiCall).toBeUndefined();
     });
