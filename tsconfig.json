@@ -6,6 +6,7 @@
     "moduleResolution": "Bundler",
     "types": ["@cloudflare/workers-types/experimental", "@cloudflare/vitest-plugin/types"],
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "allowJs": false,
     "skipLibCheck": true,
     "isolatedModules": true,
@@ -23,5 +24,5 @@
     "allowUnreachableCode": false,
     "allowUnusedLabels": false
   },
-  "include": ["src/**/*.ts", "test/**/*.ts", "vitest.config.mts"]
+  "include": ["src/**/*.ts", "test/**/*.ts", "vitest.config.mts", "vite.config.ts", "cloudflare.config.ts"]
 }
