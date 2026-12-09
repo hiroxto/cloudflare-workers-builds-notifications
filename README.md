@@ -32,41 +32,45 @@ mise run dev
 
 ## Cloudflare の設定
 
+Cloudflare の操作には [Cloudflare CLI（cf）](https://developers.cloudflare.com/cf/) を使う。先に `npx cf auth login` でログインしておく。Wrangler のログイン情報は引き継がれない。
+
 Queue を作成してから Worker をデプロイする。Queue がないとデプロイに失敗する。
 
-1. Queue を作成する。Queue 名は `wrangler.jsonc` の `queues.consumers[].queue` と同じにする。
+1. Queue を作成する。Queue 名は `cloudflare.config.ts` の `triggers.queue()` の `name` と同じにする。出力される Queue の ID を手順5で使う。ID は `npx cf queues list` でも確認できる。
 
    ```sh
-   npx wrangler queues create builds-event-subscriptions
+   npx cf queues create --queue-name builds-event-subscriptions
    ```
 
-2. Worker をデプロイする。
-
-   ```sh
-   npm run deploy
-   ```
-
-3. 通知先の Webhook URL を用意する。
+2. 通知先の Webhook URL を用意する。
    - Slack: Slack アプリの Incoming Webhooks で発行した URL を使う。
    - Discord: チャンネルの Webhook URL の末尾に `/slack` を付ける。Discord は Slack 形式のペイロードを受け付ける。
-4. Cloudflare の API トークンを作成する。カスタムトークンに次の権限を付ける。
+3. Cloudflare の API トークンを作成する。カスタムトークンに次の権限を付ける。
    - Workers Builds Configuration: Read
    - Workers Scripts: Read
-5. シークレットを設定する。
+4. Worker をデプロイする。`cloudflare.config.ts` でシークレットを宣言しているため、Cloudflare にシークレットが設定されていないとデプロイに失敗する。初回のデプロイでは、`.dev.vars.example` と同じ形式で本番で使うシークレットの値を書いたファイルを `--secrets-file` で渡す。このファイルはデプロイ後に削除する。
 
    ```sh
-   npx wrangler secret put PRODUCTION_SLACK_WEBHOOK_URL
-   npx wrangler secret put PREVIEW_SLACK_WEBHOOK_URL
-   npx wrangler secret put CLOUDFLARE_API_TOKEN
+   npm run deploy -- --secrets-file <シークレットを書いたファイルのパス>
    ```
 
-6. Queue に Workers Builds のイベントを登録する。`--worker-name` にはビルドを通知したい Worker の名前を指定し、通知したい Worker ごとに登録する。
+   2回目以降は `npm run deploy` でデプロイする。シークレットを変えるときは、次のコマンドを実行して値を入力する。
 
    ```sh
-   npx wrangler queues subscription create builds-event-subscriptions \
-     --source workersBuilds.worker \
-     --events build.started,build.succeeded,build.failed,build.canceled \
-     --worker-name <通知したい Worker の名前>
+   npx cf workers secrets update <シークレット名> --worker cloudflare-workers-builds-notifications --type secret_text
+   ```
+
+5. Queue に Workers Builds のイベントを登録する。`--source-worker-name` にはビルドを通知したい Worker の名前を指定し、通知したい Worker ごとに登録する。`--name` には登録を見分けるための名前を付ける。
+
+   ```sh
+   npx cf queues subscriptions create \
+     --name <登録の名前> \
+     --destination-type queues.queue \
+     --destination-queue-id <手順1の Queue の ID> \
+     --source-type workersBuilds.worker \
+     --source-worker-name <通知したい Worker の名前> \
+     --events build.started build.succeeded build.failed build.canceled \
+     --enabled
    ```
 
 ## 環境変数
