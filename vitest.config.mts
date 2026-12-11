@@ -8,7 +8,7 @@ export default defineConfig({
       miniflare: {
         // `SELF.queue()`を使うために必要な実験的な互換性フラグ。本番環境では有効にできない
         compatibilityFlags: ["service_binding_extra_handlers"],
-        // テストでは`max_batch_timeout`をwrangler.jsoncの30秒より短い50ミリ秒にする
+        // テストでは`maxBatchTimeout`をcloudflare.config.tsの30秒より短い50ミリ秒にする
         queueConsumers: {
           "builds-event-subscriptions": {
             maxBatchTimeout: 0.05,
@@ -20,9 +20,7 @@ export default defineConfig({
           CLOUDFLARE_API_TOKEN: "test-api-token",
         },
       },
-      wrangler: {
-        configPath: "./wrangler.jsonc",
-      },
+      config: true,
     }),
   ],
 

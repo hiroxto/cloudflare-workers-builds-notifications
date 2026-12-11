@@ -29,5 +29,5 @@ description = "TypeScript の型検査を行う"
 run = "npm run tsc"
 
 [tasks.cf-typegen]
-description = "worker-configuration.d.ts を生成する"
+description = "Worker の型定義（.cloudflare/types/index.d.ts）を生成する"
 run = "npm run cf-typegen"

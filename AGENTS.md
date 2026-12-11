@@ -26,7 +26,7 @@ mise run check
 mise run check:fix
 # 型検査
 mise run tsc
-# worker-configuration.d.ts を生成する
+# Worker の型定義（.cloudflare/types/index.d.ts）を生成する
 mise run cf-typegen
 ```
 
