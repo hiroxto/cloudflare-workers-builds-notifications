@@ -3,7 +3,7 @@
   "description": "Cloudflare Workers Builds のビルド結果を Webhook に通知する Cloudflare Workers",
   "private": true,
   "type": "module",
-  "packageManager": "npm@12.2.2",
+  "packageManager": "npm@12.2.3",
   "scripts": {
     "cf-typegen": "cf workers types",
     "dev": "cf dev",
